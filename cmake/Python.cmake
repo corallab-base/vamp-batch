@@ -90,6 +90,9 @@ if(VAMP_BUILD_PYTHON_BINDINGS)
   if(VAMP_USE_OPENMP)
     find_package(OpenMP REQUIRED)
     target_link_libraries(_core_ext PRIVATE OpenMP::OpenMP_CXX)
+    # FindOpenMP can report the flag but no runtime library (OpenMP_CXX_LIB_NAMES
+    # empty, seen with CMake 4.4 + GCC 13); linking with the flag pulls libgomp in.
+    target_link_options(_core_ext PRIVATE ${OpenMP_CXX_FLAGS})
     target_compile_definitions(_core_ext PRIVATE VAMP_USE_OPENMP)
   endif()
 
