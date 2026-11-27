@@ -8,11 +8,13 @@
 #include <vector>
 
 #include <vamp/planning/rrtc.hh>
+#include <vamp/planning/simplify.hh>
 #include <vamp/planning/validate.hh>
 #include <vamp/random/halton.hh>
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
+#include <nanobind/stl/vector.h>
 
 namespace vamp::binding
 {
@@ -138,6 +140,66 @@ namespace vamp::binding
             "environment"_a,
             "settings"_a,
             "Run RRTC on a batch of start/goal configurations and return PlanningResult objects.");
+
+        submodule.def(
+            "rrtc_simplify_batch",
+            [](const RowArray &start,
+               const RowArray &goal,
+               const std::vector<typename HelperT::EnvironmentInput> &environments,
+               const vamp::planning::RRTCSettings &settings,
+               const vamp::planning::SimplifySettings &simplify_settings) -> std::vector<typename HelperT::PlanningResult>
+            {
+                const std::size_t n = start.shape(0);
+                if (goal.shape(0) != n or environments.size() != n)
+                {
+                    throw std::runtime_error(
+                        "rrtc_simplify_batch expects as many environments as rows in start and goal");
+                }
+
+                std::vector<typename HelperT::PlanningResult> results(n);
+                const auto start_view = start.view();
+                const auto goal_view = goal.view();
+
+                {
+                    nb::gil_scoped_release release;
+#ifdef _OPENMP
+#pragma omp parallel for schedule(dynamic, 1)
+#endif
+                    for (std::size_t i = 0; i < n; ++i)
+                    {
+                        typename HelperT::Type config_start{};
+                        typename HelperT::Type config_goal{};
+                        for (std::size_t d = 0; d < Robot::dimension; ++d)
+                        {
+                            config_start[d] = start_view(i, d);
+                            config_goal[d] = goal_view(i, d);
+                        }
+
+                        auto rng = std::make_shared<vamp::rng::Halton<Robot>>();
+                        results[i] = HelperT::RRTC::single(config_start, config_goal, environments[i], settings, rng);
+                        if (results[i].path.size() > 0)
+                        {
+                            auto simplified = HelperT::simplify(results[i].path, environments[i], simplify_settings, rng);
+                            if (simplified.path.size() > 0)
+                            {
+                                simplified.nanoseconds += results[i].nanoseconds;
+                                simplified.iterations += results[i].iterations;
+                                results[i] = simplified;
+                            }
+                        }
+                    }
+                }
+
+                return results;
+            },
+            "start"_a,
+            "goal"_a,
+            "environments"_a,
+            "settings"_a,
+            "simplify_settings"_a,
+            "RRTC, then simplification of each path found, on a batch of start/goal configurations, each in its own "
+            "environment, in parallel. Returns PlanningResult objects (the simplified path where simplification "
+            "succeeded).");
 
         submodule.def(
             "aorrtc_batch",
