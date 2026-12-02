@@ -36,5 +36,5 @@ cmake.build-type = "Release"
 [tool.scikit-build.cmake.define]
 VAMP_LTO = "OFF"
 VAMP_USE_OPENMP = "ON"
-VAMP_ROBOT_MODULES="sphere;ur5;panda;fetch;baxter;ur5e2f85;ur5e2f85obs;ur5estickobs;ur5eweldgunobs;pandatool"
-VAMP_ROBOT_STRUCTS="Sphere;UR5;Panda;Fetch;Baxter;UR5e2F85;UR5e2F85Obs;UR5eStickObs;UR5eWeldGunObs;PandaTool"
+VAMP_ROBOT_MODULES="sphere;ur5;panda;fetch;baxter;ur5e2f85;ur5e2f85obs;ur5estickobs;ur5eweldgunobs;ur5eweldgun;pandatool"
+VAMP_ROBOT_STRUCTS="Sphere;UR5;Panda;Fetch;Baxter;UR5e2F85;UR5e2F85Obs;UR5eStickObs;UR5eWeldGunObs;UR5eWeldGun;PandaTool"
